@@ -1,0 +1,22 @@
+// Einmal-Helfer fuer den Sicherheitsscan.
+//
+// Zweck: Dependency-Locking nur waehrend dieses einen CI-Laufs aktivieren,
+// OHNE build.gradle.kts zu veraendern. Dadurch bricht kein normaler Build,
+// solange die Lockfile noch nicht im Repo liegt.
+//
+// Aufruf (im Workflow):
+//   ./gradlew --init-script lock-init.gradle :app:dependencies \
+//             --write-locks --configuration releaseRuntimeClasspath
+//
+// Danach liegt app/gradle.lockfile im Repo und Trivy kann die
+// Abhaengigkeiten sehen.
+
+allprojects {
+    // Nur Konfigurationen sperren, die wirklich aufgeloest werden.
+    // "dependencies" fragt sonst auch nicht-aufloesbare Konfigurationen ab.
+    configurations.configureEach {
+        if (name == "releaseRuntimeClasspath" || name == "debugRuntimeClasspath") {
+            resolutionStrategy.activateDependencyLocking()
+        }
+    }
+}
